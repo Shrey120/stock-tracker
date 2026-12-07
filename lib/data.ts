@@ -98,7 +98,9 @@ export async function getLastRun(): Promise<Run | null> {
   return (data as Run) ?? null;
 }
 
-/** Runs the st-check edge function now (the "Check now" button). Exact Zerodha + closes data; no cards are written. */
+/** Runs the st-check edge function now (the "Check now" button). Exact Zerodha + closes data.
+ *  If cards need rewriting and the Claude scheduled task has an API trigger configured
+ *  (CLAUDE_ROUTINE_URL + CLAUDE_ROUTINE_TOKEN), it also starts that task so Claude writes them. */
 export async function runCheckNow(): Promise<{ ok: boolean; message: string }> {
   if (fixtureMode) return { ok: false, message: "Checking is turned off in preview mode" };
   const client = db();
@@ -112,5 +114,34 @@ export async function runCheckNow(): Promise<{ ok: boolean; message: string }> {
   });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) return { ok: false, message: body?.error ?? `Check failed (${r.status})` };
-  return { ok: true, message: body?.message ?? "Checked" };
+  const checked = String(body?.message ?? "Checked");
+
+  // Which tickers need a fresh card, from the run just logged
+  const { data: run } = await client.from("st_runs").select("details").eq("details->>source", "button")
+    .order("started_at", { ascending: false }).limit(1).maybeSingle();
+  const need: string[] = (run?.details as { need_cards?: string[] } | null)?.need_cards ?? [];
+  if (!need.length) return { ok: true, message: checked };
+
+  const url = process.env.CLAUDE_ROUTINE_URL, token = process.env.CLAUDE_ROUTINE_TOKEN;
+  if (!url || !token) return { ok: true, message: `${checked}. Cards to rewrite: ${need.join(", ")} (Claude's 9:40 run will do it).` };
+
+  // Don't start Claude twice: skip if it was started in the last 20 minutes
+  const { data: last } = await client.from("st_settings").select("value").eq("key", "last_claude_fire").maybeSingle();
+  if (last?.value && Date.now() - Date.parse(last.value) < 20 * 60_000)
+    return { ok: true, message: `${checked}. Claude is already writing cards (started ${new Date(last.value).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })}).` };
+
+  const f = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "anthropic-version": "2023-06-01",
+      "anthropic-beta": "experimental-cc-routine-2026-04-01",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ text: `Started from the tracker's Check now button. Write fresh verdict cards for: ${need.join(", ")}.` }),
+    cache: "no-store",
+  });
+  if (!f.ok) return { ok: true, message: `${checked}. Couldn't start Claude (${f.status}); the 9:40 run will write cards for ${need.join(", ")}.` };
+  await client.from("st_settings").upsert({ key: "last_claude_fire", value: new Date().toISOString() });
+  return { ok: true, message: `${checked}. Claude is now writing cards for ${need.join(", ")}; they appear here in about 10–15 minutes (your computer needs to be on).` };
 }

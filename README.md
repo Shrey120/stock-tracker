@@ -8,6 +8,8 @@ A private log of stock verdict cards. Every card is kept with its date, so you c
 
 - **Morning auto-check**: on NSE trading days a Claude scheduled task checks your Zerodha holdings against the tracker at about 9:40 am IST. It reruns cards that are due, whose sell or add level was crossed, that have material news, or that are new holdings; it archives stocks you sold. Each run is logged in `st_runs` and shown at the top of the home page. Market holidays live in `st_market_holidays` (official NSE dates only).
 
+- **Check now** (home page): runs the same exact check on demand through Portfolio Insight's Zerodha connection. If cards need rewriting and the Vercel env vars `CLAUDE_ROUTINE_URL` and `CLAUDE_ROUTINE_TOKEN` are set (the scheduled task's API trigger from claude.ai/code/routines), it also starts the Claude task to write them.
+
 Built with Next.js 14 (App Router), Tailwind and Recharts. Data lives in Supabase (`fitness-hub` project) in two tables, `st_stocks` and `st_cards`, plus a `st_latest` view. Row level security is on with no policies, so the browser keys can't read them. The app reads and writes only on the server, using the service-role key.
 
 ## Setup
