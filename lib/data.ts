@@ -123,7 +123,7 @@ export async function runCheckNow(): Promise<{ ok: boolean; message: string }> {
   if (!need.length) return { ok: true, message: checked };
 
   const url = process.env.CLAUDE_ROUTINE_URL, token = process.env.CLAUDE_ROUTINE_TOKEN;
-  if (!url || !token) return { ok: true, message: `${checked}. Cards to rewrite: ${need.join(", ")} (Claude's 9:40 run will do it).` };
+  if (!url || !token) return { ok: true, message: `${checked}. Cards to rewrite: ${need.join(", ")} (press "Write cards with Claude" → Run now, or wait for the 9:40 run).` };
 
   // Don't start Claude twice: skip if it was started in the last 20 minutes
   const { data: last } = await client.from("st_settings").select("value").eq("key", "last_claude_fire").maybeSingle();
