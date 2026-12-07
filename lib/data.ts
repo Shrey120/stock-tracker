@@ -90,10 +90,27 @@ export async function getLastRun(): Promise<Run | null> {
   if (fixtureMode) return null;
   const { data, error } = await db()
     .from("st_runs")
-    .select("id,run_date,started_at,finished_at,status,headline,summary,updated")
+    .select("id,run_date,started_at,finished_at,status,headline,summary,updated,details")
     .order("started_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) return null;
   return (data as Run) ?? null;
+}
+
+/** Runs the st-check edge function now (the "Check now" button). Exact Zerodha + closes data; no cards are written. */
+export async function runCheckNow(): Promise<{ ok: boolean; message: string }> {
+  if (fixtureMode) return { ok: false, message: "Checking is turned off in preview mode" };
+  const client = db();
+  const { data: secret, error } = await client.rpc("pf_cron_secret");
+  if (error || !secret) return { ok: false, message: "Couldn't authorise the check" };
+  const r = await fetch(`${process.env.SUPABASE_URL}/functions/v1/st-check`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-cron-secret": String(secret) },
+    body: JSON.stringify({ manual: true }),
+    cache: "no-store",
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, message: body?.error ?? `Check failed (${r.status})` };
+  return { ok: true, message: body?.message ?? "Checked" };
 }

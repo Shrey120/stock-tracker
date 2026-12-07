@@ -85,7 +85,8 @@ export type Run = {
   run_date: string;
   started_at: string;
   finished_at?: string | null;
-  status: "running" | "ok" | "nothing_due" | "skipped_holiday" | "partial" | "failed";
+  status: "running" | "ok" | "nothing_due" | "action_needed" | "skipped_holiday" | "partial" | "failed";
+  details?: { source?: string };
   headline?: string | null;
   summary?: string | null;
   updated: string[];
