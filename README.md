@@ -6,6 +6,8 @@ A private log of stock verdict cards. Every card is kept with its date, so you c
 - **Stock page** (`/stock/CUPID`): the latest card in full, trend charts across cards, and every past card.
 - **Add card** (`/add`): paste one card or a list of cards as JSON.
 
+- **Morning auto-check**: on NSE trading days a Claude scheduled task checks your Zerodha holdings against the tracker at about 9:40 am IST. It reruns cards that are due, whose sell or add level was crossed, that have material news, or that are new holdings; it archives stocks you sold. Each run is logged in `st_runs` and shown at the top of the home page. Market holidays live in `st_market_holidays` (official NSE dates only).
+
 Built with Next.js 14 (App Router), Tailwind and Recharts. Data lives in Supabase (`fitness-hub` project) in two tables, `st_stocks` and `st_cards`, plus a `st_latest` view. Row level security is on with no policies, so the browser keys can't read them. The app reads and writes only on the server, using the service-role key.
 
 ## Setup

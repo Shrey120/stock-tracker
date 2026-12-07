@@ -1,6 +1,7 @@
 import Link from "next/link";
 import RecheckTable from "@/components/RecheckTable";
-import { getLatest } from "@/lib/data";
+import LastRun from "@/components/LastRun";
+import { getLastRun, getLatest } from "@/lib/data";
 import { dueState, shortDate, todayIST } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ export const revalidate = 0;
 export const fetchCache = "force-no-store";
 
 export default async function Home() {
-  const rows = await getLatest();
+  const [rows, run] = await Promise.all([getLatest(), getLastRun()]);
   const today = todayIST();
   const states = rows.map((r) => dueState(r.recheck_on, today).state);
   const overdue = states.filter((s) => s === "overdue" || s === "today").length;
@@ -41,10 +42,12 @@ export default async function Home() {
         ))}
       </div>
 
+      <LastRun run={run} />
+
       <RecheckTable rows={rows} today={today} />
 
       <p className="text-xs text-muted">
-        Cards are added by Claude after each verdict, or by hand on <Link href="/add" className="underline">Add card</Link>. Analysis, not licensed investment advice.
+        Cards are added by Claude after each verdict and by the weekday morning auto-check, or by hand on <Link href="/add" className="underline">Add card</Link>. Analysis, not licensed investment advice.
       </p>
     </div>
   );

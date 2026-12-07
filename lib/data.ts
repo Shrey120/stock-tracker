@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import fs from "node:fs";
 import path from "node:path";
-import type { Card, CardInput, LatestCard, Stock } from "./types";
+import type { Card, CardInput, LatestCard, Run, Stock } from "./types";
 
 const fixtureMode = process.env.ST_FIXTURE === "1";
 
@@ -84,4 +84,16 @@ export async function insertCards(inputs: CardInput[]): Promise<{ ticker: string
     out.push({ ticker: input.ticker, card_date: input.card_date });
   }
   return out;
+}
+
+export async function getLastRun(): Promise<Run | null> {
+  if (fixtureMode) return null;
+  const { data, error } = await db()
+    .from("st_runs")
+    .select("id,run_date,started_at,finished_at,status,headline,summary,updated")
+    .order("started_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return null;
+  return (data as Run) ?? null;
 }

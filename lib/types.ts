@@ -79,3 +79,14 @@ export type LatestCard = Card & Stock & { card_count: number };
 
 /** What the paste box and Claude send: the card plus the stock fields. */
 export type CardInput = Card & Stock;
+
+export type Run = {
+  id: string;
+  run_date: string;
+  started_at: string;
+  finished_at?: string | null;
+  status: "running" | "ok" | "nothing_due" | "skipped_holiday" | "partial" | "failed";
+  headline?: string | null;
+  summary?: string | null;
+  updated: string[];
+};
